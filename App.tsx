@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { StyleSheet, Text, View, Button, Switch } from 'react-native';
+import { StyleSheet, Text, View, Button, Switch, Alert } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import axios from 'axios';
 
@@ -25,21 +25,25 @@ export default function App() {
   }
 
   const handleBarcodeScanned = ({ data }: { data: string }) => {
-    setPcIp(data);
-    setIsScanning(false);
-    setStatusMessage('¡Conectado!');
+    if (isScanning) {
+      setPcIp(data);
+      setIsScanning(false);
+      setStatusMessage('¡Conectado!');
+    }
   };
 
   const takeAndSendPhoto = async () => {
     if (cameraRef.current && pcIp && !isSending) {
-      setSentCount(prev => prev + 1); // Incrementar contador al pulsar
       setIsSending(true);
       setStatusMessage('Enviando...');
+      const targetUrl = `http://${pcIp.trim()}:3000/upload`;
+      console.log("Intentando conectar a:", targetUrl);
+      
       try {
         const photo = await cameraRef.current.takePictureAsync({ 
           quality: 0.7,
           skipProcessing: true,
-          shutterSound: soundEnabled 
+          shutterSound: soundEnabled
         });
         
         if (photo) {
@@ -50,79 +54,87 @@ export default function App() {
             name: 'ticket.jpg',
           } as any);
 
-          await axios.post(`http://${pcIp}:3000/upload`, formData, {
+          await axios.post(targetUrl, formData, {
             headers: { 'Content-Type': 'multipart/form-data' },
-            timeout: 5000 
+            timeout: 10000 
           });
-          setStatusMessage('');
+          setSentCount(prev => prev + 1);
+          setStatusMessage('¡Enviado!');
+          setTimeout(() => setStatusMessage(''), 1500);
         }
       } catch (error: any) {
-        setStatusMessage('Error');
+        console.error('Error detallado completo:', JSON.stringify(error, null, 2));
+        
+        let errorDetail = error.message || 'Desconocido';
+        if (error.code) errorDetail += ` (${error.code})`;
+        if (error.config?.url) errorDetail += ` URL: ${error.config.url}`;
+        if (error.request) errorDetail += ` [No Response]`;
+        if (error.response) errorDetail += ` [Status ${error.response.status}]`;
+        
+        setStatusMessage('Error de red');
+        Alert.alert('Detalle del Error de Envío', errorDetail);
       } finally {
         setIsSending(false);
       }
     }
   };
 
+  // Pantalla de "Esperando conexión"
   if (!pcIp && !isScanning) {
     return (
       <View style={styles.container}>
         <Text style={styles.title}>Escáner de Tickets</Text>
         <View style={styles.switchContainer}>
-          <Text>Sonido de disparo:</Text>
+          <Text style={{color: 'white'}}>Sonido de disparo:</Text>
           <Switch value={soundEnabled} onValueChange={setSoundEnabled} />
         </View>
-        <Text style={styles.instruction}>Presiona el botón para escanear el QR de la PC.</Text>
         <Button title="Escanear QR de PC" onPress={() => setIsScanning(true)} />
       </View>
     );
   }
 
-  if (isScanning) {
-    return (
-      <CameraView
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={handleBarcodeScanned}
-      />
-    );
-  }
-
+  // Cámara principal (siempre montada)
   return (
-    <View style={StyleSheet.absoluteFill}>
+    <View style={styles.container}>
       <CameraView 
-        style={StyleSheet.absoluteFill} 
+        style={styles.camera} 
         facing="back" 
         ref={cameraRef} 
-        enableTorch={isTorchOn} 
+        enableTorch={isTorchOn}
+        // Solo habilitamos el escáner si estamos en modo isScanning
+        barcodeScannerSettings={isScanning ? { barcodeTypes: ['qr'] } : undefined}
+        onBarcodeScanned={isScanning ? handleBarcodeScanned : undefined}
       />
+      
       <View style={styles.overlay}>
-        <Text style={styles.statusText}>{statusMessage}</Text>
-        <Text style={styles.counterText}>Tickets enviados: {sentCount}</Text>
+        <Text style={styles.statusText}>{statusMessage || (isScanning ? 'Escaneando QR...' : 'Listo')}</Text>
+        {!isScanning && <Text style={styles.counterText}>Tickets enviados: {sentCount}</Text>}
       </View>
-      <View style={styles.buttonContainer}>
-        <Button 
-          title={`Flash: ${isTorchOn ? 'Encendido' : 'Apagado'}`} 
-          onPress={() => setIsTorchOn(!isTorchOn)} 
-        />
-        <Button 
-          title={isSending ? "..." : "Capturar"} 
-          onPress={takeAndSendPhoto}
-          disabled={isSending}
-        />
-        <Button title="Desconectar" onPress={() => {setPcIp(null); setSentCount(0);}} color="red" />
-      </View>
+
+      {!isScanning && (
+        <View style={styles.buttonContainer}>
+          <Button 
+            title={`Flash: ${isTorchOn ? 'Encendido' : 'Apagado'}`} 
+            onPress={() => setIsTorchOn(!isTorchOn)} 
+          />
+          <Button 
+            title={isSending ? "..." : "Capturar"} 
+            onPress={takeAndSendPhoto}
+            disabled={isSending}
+          />
+          <Button title="Desconectar" onPress={() => {setPcIp(null); setSentCount(0);}} color="red" />
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
-  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20 },
-  switchContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 20, gap: 10 },
-  instruction: { textAlign: 'center', marginBottom: 20 },
-  text: { marginBottom: 10 },
+  container: { flex: 1, backgroundColor: 'black', justifyContent: 'center' },
+  camera: { flex: 1, width: '100%' },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 20, color: 'white', textAlign: 'center' },
+  switchContainer: { flexDirection: 'row', alignItems: 'center', marginBottom: 20, gap: 10, alignSelf: 'center' },
+  text: { marginBottom: 10, color: 'white', textAlign: 'center' },
   buttonContainer: { position: 'absolute', bottom: 50, left: 20, right: 20, gap: 10 },
   overlay: { position: 'absolute', top: 50, left: 0, right: 0, alignItems: 'center' },
   statusText: { fontSize: 20, fontWeight: 'bold', color: 'white', backgroundColor: 'rgba(0,0,0,0.5)', padding: 10 },

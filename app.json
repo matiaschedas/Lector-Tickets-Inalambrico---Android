@@ -9,6 +9,11 @@
     "ios": {
       "supportsTablet": true
     },
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -16,7 +21,22 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "package": "com.matias45.lecturaticketsandroid",
+      "usesCleartextTraffic": true,
+      "splash": {
+        "backgroundColor": "#ffffff"
+      },
+      "config": {
+        "usesCleartextTraffic": true
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -27,7 +47,14 @@
         {
           "cameraPermission": "Necesitamos acceso a la cámara para capturar los tickets."
         }
-      ]
-    ]
+      ],
+      "expo-asset",
+      "./plugins/withNetworkSecurityConfig"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "de93a1ea-c45f-4fc5-8a37-c9c695fe264f"
+      }
+    }
   }
 }

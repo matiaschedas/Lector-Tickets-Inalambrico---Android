@@ -3,22 +3,26 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
-    "axios": "^1.21.1",
-    "expo": "~58.0.26",
-    "expo-camera": "~58.0.14",
-    "expo-status-bar": "~58.0.5",
-    "react": "19.3.0",
-    "react-native": "0.88.1"
+    "axios": "^1.7.9",
+    "expo": "~51.0.28",
+    "expo-asset": "~10.0.10",
+    "expo-camera": "~15.0.16",
+    "expo-media-library": "~16.0.4",
+    "expo-status-bar": "~1.12.1",
+    "fs-extra": "^11.4.1",
+    "react": "18.2.0",
+    "react-native": "0.74.5"
   },
   "devDependencies": {
-    "@types/react": "~19.3.0",
+    "@babel/core": "^7.20.0",
+    "@types/react": "~18.2.79",
     "eas-cli": "^27.11.0",
-    "typescript": "~6.0.3"
+    "typescript": "~5.3.3"
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "web": "expo start --web"
   },
   "private": true
